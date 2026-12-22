@@ -121,3 +121,50 @@ export function createNoise(seed: number): Noise {
     },
   }
 }
+
+const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const grad = (hash: number, x: number, y: number, z: number) => {
+  const h = hash & 15
+  const u = h < 8 ? x : y
+  const v = h < 4 ? y : h === 12 || h === 14 ? x : z
+  return (h & 1 ? -u : u) + (h & 2 ? -v : v)
+}
+
+export type PeriodicNoise = (x: number, y: number, z: number, period?: number) => number
+
+/**
+ * Perlin noise that repeats along z every `period` units (a whole number).
+ * Moving z from 0 to `period` over a loop returns to the first frame exactly, and it allocates nothing, so it suits dense fields.
+ */
+export function createPeriodicNoise(seed: number): PeriodicNoise {
+  const order = createRng(seed).shuffle(Array.from({ length: 256 }, (_, i) => i))
+  const perm = new Uint8Array(1024)
+  for (let i = 0; i < perm.length; i++) perm[i] = order[i & 255]
+
+  return (x, y, z, period = 256) => {
+    const xi = Math.floor(x)
+    const yi = Math.floor(y)
+    const zi = Math.floor(z)
+    const fx = x - xi
+    const fy = y - yi
+    const fz = z - zi
+    const u = fade(fx)
+    const v = fade(fy)
+    const z0 = ((zi % period) + period) % period
+    const z1 = (z0 + 1) % period
+    const a = perm[xi & 255] + (yi & 255)
+    const b = perm[(xi & 255) + 1] + (yi & 255)
+    const aa = perm[a]
+    const ab = perm[a + 1]
+    const ba = perm[b]
+    const bb = perm[b + 1]
+    const slice = (k: number, dz: number) =>
+      lerp(
+        lerp(grad(perm[aa + k], fx, fy, dz), grad(perm[ba + k], fx - 1, fy, dz), u),
+        lerp(grad(perm[ab + k], fx, fy - 1, dz), grad(perm[bb + k], fx - 1, fy - 1, dz), u),
+        v,
+      )
+    return lerp(slice(z0, fz), slice(z1, fz - 1), fade(fz))
+  }
+}

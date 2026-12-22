@@ -13,7 +13,10 @@ import jb500 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-nor
 import jb700 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2?url'
 import jb800 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2?url'
 
-const FAMILIES: Record<string, Record<number, string>> = {
+/** Font files by family name, then by weight. */
+export type FontFiles = Record<string, Record<number, string>>
+
+const FAMILIES: FontFiles = {
   'Inter Tight': { 400: it400, 500: it500, 600: it600, 700: it700, 800: it800 },
   'JetBrains Mono': { 400: jb400, 500: jb500, 700: jb700, 800: jb800 },
 }
@@ -21,11 +24,11 @@ const FAMILIES: Record<string, Record<number, string>> = {
 const nearest = (available: number[], w: number) =>
   available.reduce((best, a) => (Math.abs(a - w) < Math.abs(best - w) ? a : best), available[0])
 
-/** Register every artwork font and wait (bounded) for them, so text measurement is accurate from the first render. */
-export async function loadArtworkFonts(timeoutMs = 2500) {
+/** Register fonts and wait (bounded) for them, so text measurement is accurate from the first render. */
+export async function loadFonts(families: FontFiles, timeoutMs = 2500) {
   if (typeof FontFace === 'undefined') return
   const loads: Promise<unknown>[] = []
-  for (const [family, weights] of Object.entries(FAMILIES)) {
+  for (const [family, weights] of Object.entries(families)) {
     for (const [weight, url] of Object.entries(weights)) {
       const face = new FontFace(family, `url(${url}) format('woff2')`, { weight, display: 'block' })
       document.fonts.add(face)
@@ -34,6 +37,8 @@ export async function loadArtworkFonts(timeoutMs = 2500) {
   }
   await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, timeoutMs))])
 }
+
+export const loadArtworkFonts = () => loadFonts(FAMILIES)
 
 const dataUrlCache = new Map<string, Promise<string>>()
 function toDataUrl(url: string) {
@@ -56,11 +61,11 @@ function toDataUrl(url: string) {
 }
 
 /** Build a <style> block embedding only the families and weights an SVG actually references. */
-export async function fontStyleFor(svg: string) {
+export async function fontStyleFor(svg: string, families = FAMILIES) {
   const weights = new Set<number>([400])
   for (const m of svg.matchAll(/font-weight="(\d+)"/g)) weights.add(Number(m[1]))
   const rules: string[] = []
-  for (const [family, files] of Object.entries(FAMILIES)) {
+  for (const [family, files] of Object.entries(families)) {
     if (!svg.includes(family)) continue
     const available = Object.keys(files).map(Number)
     const used = new Set([...weights].map((w) => nearest(available, w)))
@@ -73,8 +78,8 @@ export async function fontStyleFor(svg: string) {
 }
 
 /** Insert embedded fonts right after the opening <svg> tag. */
-export async function withEmbeddedFonts(svg: string) {
-  const style = await fontStyleFor(svg)
+export async function withEmbeddedFonts(svg: string, families = FAMILIES) {
+  const style = await fontStyleFor(svg, families)
   if (!style) return svg
   const i = svg.indexOf('>') + 1
   return svg.slice(0, i) + style + svg.slice(i)
