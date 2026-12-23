@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { toolHref } from '../hooks/useHashRoute'
+import { kitHref, toolHref } from '../hooks/useHashRoute'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { defaultState, stateFromPreset } from '../lib/engine'
 import { CATEGORIES, getTool, TOOLS } from '../tools'
 import type { Category, Preset, ToolDef } from '../tools/types'
 import { Halo } from './Halo'
 import { Preview } from './Preview'
+import { RepoForm } from './RepoForm'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -31,20 +32,23 @@ export function Gallery() {
           <h1 className="max-w-[18ch] animate-[rise_1200ms_var(--ease-out-soft)_both] text-[clamp(28px,4vw,44px)] leading-[1.1] font-normal tracking-[-0.025em] text-balance">
             Tiny tools for making brand things.
           </h1>
-          <p className="mt-5 max-w-[44ch] animate-[rise_1200ms_150ms_var(--ease-out-soft)_both] text-[15px] leading-[1.6] text-ink-2">
-            {TOOLS.length} generators for patterns, gradients, dithers and type. Tweak, then export SVG, PNG or video. Everything runs in your
-            browser.
+          <p className="mt-5 max-w-[48ch] animate-[rise_1200ms_150ms_var(--ease-out-soft)_both] text-[15px] leading-[1.6] text-ink-2">
+            Paste a GitHub repo and get a moving brand kit drawn from its code. Or pick one of {TOOLS.length} generators for patterns, gradients,
+            dithers and type.
           </p>
-          <div className="mt-8 flex animate-[rise_1200ms_300ms_var(--ease-out-soft)_both] items-center gap-6 text-[14px]">
-            <a
-              href="#tools"
-              className="inline-flex h-9 items-center rounded-full bg-ink px-4 font-medium text-paper transition-opacity duration-200 hover:opacity-85"
-            >
-              Browse the index
-            </a>
-            <button type="button" onClick={surprise} className="text-ink-2 transition-colors duration-200 hover:text-ink">
-              Surprise me
-            </button>
+          <div className="mt-8 animate-[rise_1200ms_300ms_var(--ease-out-soft)_both]">
+            <RepoForm className="max-w-[400px]" />
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-[14px] text-ink-2">
+              <a href={kitHref()} className="transition-colors duration-200 hover:text-ink">
+                See an example kit
+              </a>
+              <a href="#tools" className="transition-colors duration-200 hover:text-ink">
+                Browse the index
+              </a>
+              <button type="button" onClick={surprise} className="transition-colors duration-200 hover:text-ink">
+                Surprise me
+              </button>
+            </div>
           </div>
         </section>
 
@@ -82,9 +86,14 @@ function SiteHeader() {
         <a href="#/" className="text-ink">
           Brand Playground
         </a>
-        <a href="#tools" className="text-ink-3 transition-colors duration-200 hover:text-ink">
-          Index
-        </a>
+        <nav aria-label="Main" className="flex gap-6 text-ink-3">
+          <a href={kitHref()} className="transition-colors duration-200 hover:text-ink">
+            Kit
+          </a>
+          <a href="#tools" className="transition-colors duration-200 hover:text-ink">
+            Index
+          </a>
+        </nav>
       </div>
     </header>
   )
@@ -201,7 +210,7 @@ function SiteFooter() {
   return (
     <footer>
       <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-4 py-12 text-[13px] text-ink-3 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p>Runs in your browser. Nothing is uploaded.</p>
+        <p>Runs in your browser. Nothing is uploaded. Kits read public repos straight from GitHub.</p>
         <dl className="flex gap-6">
           {keys.map(([k, v]) => (
             <div key={k} className="flex items-baseline gap-2">
