@@ -4,6 +4,7 @@ import { defaultState, randomizeState, sanitizeParams, sanitizeValues, sizeOf, s
 import { FINISH_PARAMS } from '../lib/finish'
 import { TYPE_PARAMS } from '../lib/typeLayer'
 import { FORMATS, getFormat } from '../lib/formats'
+import { isTypingTarget } from '../lib/keyboard'
 import { newSeed } from '../lib/random'
 import { decodeState, encodeState } from '../lib/urlState'
 import { TOOLS } from '../tools'
@@ -12,6 +13,7 @@ import { Controls } from './Controls'
 import { ExportMenu } from './ExportMenu'
 import { ArrowLeftIcon, DiceIcon, PauseIcon, PlayIcon, RedoIcon, ResetIcon, UndoIcon } from './Icons'
 import { Halo } from './Halo'
+import { IconButton } from './IconButton'
 import { Preview } from './Preview'
 import { Toast, useToast } from './Toast'
 
@@ -50,9 +52,6 @@ function PresetSwatch({ tool, preset }: { tool: ToolDef; preset: Preset }) {
     </span>
   )
 }
-
-const isTypingTarget = (el: EventTarget | null) =>
-  el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
 
 export function Studio({ tool, data }: { tool: ToolDef; data: string | null }) {
   const [hist, setHist] = useState(() => ({ stack: [initialState(tool, data)], index: 0 }))
@@ -367,21 +366,6 @@ export function Studio({ tool, data }: { tool: ToolDef; data: string | null }) {
       </div>
       <Toast message={message} id={toastKey} />
     </div>
-  )
-}
-
-function IconButton({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="grid h-8 w-8 place-items-center rounded-full text-ink-3 transition-[color,background-color] duration-200 hover:bg-paper-2 hover:text-ink disabled:pointer-events-none disabled:opacity-30"
-    >
-      {children}
-    </button>
   )
 }
 
