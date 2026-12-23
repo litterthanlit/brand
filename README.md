@@ -1,9 +1,22 @@
 # Brand Playground
 
 Tiny generative tools for making brand assets: patterns, badges, gradients, dithers and kinetic type.
-Every tool runs entirely in the browser. There are no accounts, nothing is uploaded, and every result is a shareable link.
+Paste a GitHub repo to get a whole moving brand kit, or open a single generator.
+Everything runs in the browser. There are no accounts and nothing is uploaded.
 
-## Tools
+## Brand kits
+
+`#/kit` opens an example made from this repo. `#/kit/owner/name` reads any public repo and draws a kit from it: a logo, a palette, a typeface, animated motifs and six posts.
+
+- **What it reads.** The description, topics, README, file tree and a few source files, straight from the GitHub API to your browser. The wording picks the subject, which picks the palette, typeface and motifs. A colour defined in the repo's own CSS wins over the palette. No AI model is involved, so the same repo always gives the same kit.
+- **Motifs.** 12 abstract ones (Signal, Contours, Current, Planet, Voiceprint, Silk, Knot, Dust, Bloom, Interference, Needles, Swell) and 12 graphic ones. Each is a pure function of the loop position, so every loop closes without a jump.
+- **Editing.** Sliders, drag, zoom and variations for motifs. Words, size, layout and background for posts. Changing a colour, typeface or logo changes the whole kit.
+- **Export.** PNG at 2×, SVG with fonts embedded, and MP4 of the full loop.
+- **Shortcuts.** `1` to `6` switch pages, `Space` plays, `V` shows more variations, `⌘Z` and `⇧⌘Z` undo and redo.
+
+Limits: GitHub allows about 60 reads an hour without signing in, and one kit takes around 16. Edits are saved in this browser, so a kit link opens the original kit, not your edits. MP4 needs a browser with WebCodecs H.264 encoding.
+
+## Generators
 
 ### Raw collection
 Abstract, grainy, editorial generators, each with one-click **moods**.
@@ -56,7 +69,7 @@ npm run dev        # http://localhost:5173
 npm run build      # typecheck + production build → dist/
 ```
 
-Stack: Vite, React 19, TypeScript, Tailwind CSS v4. Runtime dependencies are just React and two self-hosted font packages.
+Stack: Vite, React 19, TypeScript, Tailwind CSS v4. Runtime dependencies are React and self-hosted font packages.
 The noise, RNG, marching squares, dithering and exporters are all in `src/lib`.
 
 Deploy: the output is static (`dist/`), so it works on Vercel, Netlify, GitHub Pages or any CDN.
@@ -91,8 +104,9 @@ Rules: use the seeded `rng`/`noise` (never `Math.random`) so results are reprodu
 
 ```
 src/
+  kit/          brand kits: reading a repo, choosing a look, motifs, posts, the clock, MP4 writer
   tools/        one file per generator + registry and types
   lib/          engine (state, randomize, render), type + finish layers, fonts, export, noise, rng, palettes, url state
-  components/   Gallery (home), Studio (editor), Controls, Preview, ExportMenu
-  hooks/        hash router, reduced-motion
+  components/   Gallery (home), Studio (generator editor), kit/ (kit editor), Controls, Preview, ExportMenu
+  hooks/        hash router, undo history, reduced-motion
 ```
