@@ -252,7 +252,8 @@ export function drawPost(g: Canvas, kit: Kit, post: Post, t: number, { w, h }: {
     gradient.addColorStop(0, ground)
     gradient.addColorStop(1, `${ground}00`)
     g.fillStyle = gradient
-    g.fillRect(x, y, fw, fh)
+    // A little over the solid edge, or the artwork's own edge shows as a hairline.
+    g.fillRect(x - 4, y - 4, fw + 4, fh + 8)
   }
   paintSvg(g, overlay)
   return words

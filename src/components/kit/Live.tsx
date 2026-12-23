@@ -1,6 +1,6 @@
-import { useEffect, useRef, type CanvasHTMLAttributes, type Ref } from 'react'
+import { useContext, useEffect, useRef, type CanvasHTMLAttributes, type Ref } from 'react'
 import type { Draw, LiveView } from '../../kit/player'
-import { useStudio } from './studio'
+import { PlayerContext } from './studio'
 
 interface LiveProps extends CanvasHTMLAttributes<HTMLCanvasElement> {
   draw: Draw
@@ -15,7 +15,8 @@ interface LiveProps extends CanvasHTMLAttributes<HTMLCanvasElement> {
 
 /** A canvas driven by the shared clock. */
 export function Live({ draw, main = false, still = false, label, ref, className = '', ...rest }: LiveProps) {
-  const { player } = useStudio()
+  const player = useContext(PlayerContext)
+  if (!player) throw new Error('Live needs a PlayerContext')
   const canvas = useRef<HTMLCanvasElement>(null)
   const view = useRef<LiveView>(null)
 

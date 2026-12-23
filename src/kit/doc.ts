@@ -84,6 +84,9 @@ export const headline = (text: string) => text.split(/[:.](?:\s|$)/)[0]
 
 export const newId = () => Math.random().toString(36).slice(2, 9)
 
+/** The posts every kit starts with, in order. */
+export const FIRST_POSTS: SizeId[] = ['portrait', 'square', 'slide', 'link', 'story', 'readme']
+
 function freshDoc(project: Project, { subject, colours }: Brief): KitDoc {
   const [main, second, third] = subject.motifs
   const line = project.about.replace(/\s+/g, ' ')
@@ -143,31 +146,37 @@ function readLook(id: MotifId, raw: unknown): Look {
   return look
 }
 
-/** Turn a saved document back into a valid one. Anything missing or out of range falls back to the fresh kit. */
+/**
+ * Turn a saved or shared document into a valid one. Anything missing or out of range falls back to the fresh kit,
+ * so a document can hold only what was changed. A post falls back to the first post of the size it was made from.
+ */
 function readDoc(raw: unknown, fresh: KitDoc): KitDoc {
   const o = asObject(raw)
-  if (!Array.isArray(o.posts) || !o.posts.length) return fresh
+  const posts: unknown[] = Array.isArray(o.posts) && o.posts.length ? o.posts.slice(0, 60) : fresh.posts.map(({ size }) => ({ size }))
+  const motif = isMotif(o.motif) ? o.motif : fresh.motif
   const colours = asObject(o.colours)
   const role = (k: keyof Colours) => (isHex(colours[k]) ? colours[k] : fresh.colours[k])
   return {
     colours: { ground: role('ground'), text: role('text'), lead: role('lead'), support: role('support'), depth: role('depth') },
     typeface: oneOf(TYPEFACES, o.typeface, fresh.typeface),
-    blend: Math.round(between(o.blend, 0, 5, 0)),
+    blend: Math.round(between(o.blend, 0, 5, fresh.blend)),
     ground: oneOf(GROUNDS, o.ground, fresh.ground),
     mark: oneOf(MARK_NAMES, o.mark, fresh.mark),
     seconds: LOOP_SECONDS.includes(o.seconds as number) ? (o.seconds as number) : fresh.seconds,
-    motif: isMotif(o.motif) ? o.motif : fresh.motif,
+    motif,
     looks: Object.fromEntries(Object.entries(asObject(o.looks)).flatMap(([id, look]) => (isMotif(id) ? [[id, readLook(id, look)]] : []))),
-    posts: o.posts.slice(0, 60).map((raw) => {
+    posts: posts.map((raw) => {
       const p = asObject(raw)
+      const size = oneOf(SIZES, p.size, 'square')
+      const first = fresh.posts.find((f) => f.size === oneOf(SIZES, p.from, size))!
       return {
         id: newId(),
-        layout: oneOf(LAYOUTS, p.layout, 'cover'),
-        size: oneOf(SIZES, p.size, 'square'),
-        motif: isMotif(p.motif) ? p.motif : fresh.motif,
-        ground: oneOf(GROUNDS, p.ground, 'dark'),
-        title: text(p.title, 400),
-        body: text(p.body, 1200),
+        layout: oneOf(LAYOUTS, p.layout, first.layout),
+        size,
+        motif: isMotif(p.motif) ? p.motif : first.motif === fresh.motif ? motif : first.motif,
+        ground: oneOf(GROUNDS, p.ground, first.ground),
+        title: text(p.title ?? first.title, 400),
+        body: text(p.body ?? first.body, 1200),
         textScale: between(p.textScale, 0.4, 2, 1),
         textX: between(p.textX, -0.9, 0.9, 0),
         textY: between(p.textY, -0.9, 0.9, 0),

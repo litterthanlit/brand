@@ -1,14 +1,14 @@
 import type { ParamValues } from '../tools/types'
 import type { DocState } from './engine'
 
-function toBase64Url(s: string) {
+export function toBase64Url(s: string) {
   const bytes = new TextEncoder().encode(s)
   let bin = ''
   bytes.forEach((b) => (bin += String.fromCharCode(b)))
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-function fromBase64Url(s: string) {
+export function fromBase64Url(s: string) {
   const b64 = s.replace(/-/g, '+').replace(/_/g, '/')
   const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))

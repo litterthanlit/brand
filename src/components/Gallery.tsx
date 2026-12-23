@@ -4,6 +4,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion'
 import { defaultState, stateFromPreset } from '../lib/engine'
 import { CATEGORIES, getTool, TOOLS } from '../tools'
 import type { Category, Preset, ToolDef } from '../tools/types'
+import { ConnectButton } from './Connect'
 import { Halo } from './Halo'
 import { Preview } from './Preview'
 import { RepoForm } from './RepoForm'
@@ -93,6 +94,7 @@ function SiteHeader() {
           <a href="#tools" className="transition-colors duration-200 hover:text-ink">
             Index
           </a>
+          <ConnectButton />
         </nav>
       </div>
     </header>

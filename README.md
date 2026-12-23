@@ -14,7 +14,22 @@ Everything runs in the browser. There are no accounts and nothing is uploaded.
 - **Export.** PNG at 2×, SVG with fonts embedded, and MP4 of the full loop.
 - **Shortcuts.** `1` to `6` switch pages, `Space` plays, `V` shows more variations, `⌘Z` and `⇧⌘Z` undo and redo.
 
-Limits: GitHub allows about 60 reads an hour without signing in, and one kit takes around 16. Edits are saved in this browser, so a kit link opens the original kit, not your edits. MP4 needs a browser with WebCodecs H.264 encoding.
+Limits: GitHub allows about 60 reads an hour without signing in, and one kit takes around 16. The address updates as you edit, so copying it shares the exact kit. MP4 needs a browser with WebCodecs H.264 encoding.
+
+### Use it from an AI
+
+The app is also an MCP server at `/api/mcp`, so Claude, ChatGPT, Claude Code, Codex and other MCP clients can make and edit kits on the subscription you already have. Press **Use with AI** in the app for the steps. In Claude Code:
+
+```bash
+claude mcp add --scope user --transport http brand-playground https://brand-five-gules.vercel.app/api/mcp
+```
+
+- **Tools.** `make_brand_kit`, `edit_brand_kit`, `read_brand_kit` and `brand_options`.
+- **No storage.** A kit lives in its link. Each tool takes a link or returns one, so there is no account, key or database.
+- **Private repos and ideas.** The agent can describe a project instead of naming a public repo. That description is stored in the link, so anyone with the link can read it.
+- **Preview in the chat.** Clients that support MCP Apps show the kit moving inside the conversation.
+
+`npm run build` makes the site, the chat preview (`dist/embed`) and the server (`dist-server/mcp.js`, served by `api/mcp.js`). `npm run dev` serves only the site.
 
 ## Generators
 
@@ -104,6 +119,7 @@ Rules: use the seeded `rng`/`noise` (never `Math.random`) so results are reprodu
 
 ```
 src/
+  embed.tsx     the kit preview shown inside a chat
   kit/          brand kits: reading a repo, choosing a look, motifs, posts, the clock, MP4 writer
   tools/        one file per generator + registry and types
   lib/          engine (state, randomize, render), type + finish layers, fonts, export, noise, rng, palettes, url state
