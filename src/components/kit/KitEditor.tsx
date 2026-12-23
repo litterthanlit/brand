@@ -86,19 +86,20 @@ export function KitEditor({ project, repo, link, damaged }: KitEditorProps) {
 
   // Looking at a kit saves nothing. The first edit does, and so does undoing it.
   const saved = useRef(doc)
+  const addressAt = useRef(-Infinity)
   useEffect(() => {
     if (saved.current === doc) return
     saved.current = doc
     saveDoc(project, doc)
     // Keep the address up to date, so it always reopens exactly this kit.
-    const update = () => history.replaceState(history.state, '', kitHref(repo, encodeKit({ ...base, doc }, link?.sketch)))
-    // Browsers limit how often this may run, so wait for a pause, but never leave with an old address.
-    const id = window.setTimeout(update, 250)
-    window.addEventListener('pagehide', update)
-    return () => {
-      window.clearTimeout(id)
-      window.removeEventListener('pagehide', update)
+    const update = () => {
+      addressAt.current = performance.now()
+      history.replaceState(history.state, '', kitHref(repo, encodeKit({ ...base, doc }, link?.sketch)))
     }
+    // Browsers limit how often this may run. A single edit goes in at once; a drag waits until it slows down.
+    if (performance.now() - addressAt.current > 400) return update()
+    const id = window.setTimeout(update, 400)
+    return () => window.clearTimeout(id)
   }, [project, doc, base, repo, link])
 
   const share = () => new URL(kitHref(repo, encodeKit(kit, link?.sketch)), location.href).href
