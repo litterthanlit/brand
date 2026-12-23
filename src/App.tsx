@@ -12,7 +12,7 @@ export default function App() {
   if (route.name === 'kit') {
     return (
       <Suspense fallback={<div className="min-h-dvh" />}>
-        <KitRoute repo={route.repo} />
+        <KitRoute repo={route.repo} data={route.data} />
       </Suspense>
     )
   }

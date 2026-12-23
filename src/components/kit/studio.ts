@@ -6,6 +6,9 @@ import type { Player } from '../../kit/player'
 export const PAGES = ['Overview', 'Motifs', 'Posts', 'Logo', 'Colour', 'Type'] as const
 export type Page = (typeof PAGES)[number]
 
+/** The clock is separate, so canvases also work outside the studio. */
+export const PlayerContext = createContext<Player | null>(null)
+
 export interface StudioState {
   kit: Kit
   player: Player

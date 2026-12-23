@@ -32,8 +32,8 @@ function reduce<T>(h: History<T>, action: Action<T>): History<T> {
 }
 
 /** Undo and redo for a document. Edits that share a gesture name and follow closely become one step. */
-export function useHistory<T>(initial: () => T) {
-  const [h, dispatch] = useReducer(reduce<T>, null, () => ({ past: [], now: initial(), future: [], gesture: null, at: 0 }))
+export function useHistory<T>(initial: () => { now: T; past?: T[] }) {
+  const [h, dispatch] = useReducer(reduce<T>, null, () => ({ past: [], ...initial(), future: [], gesture: null, at: 0 }))
   const edit = useCallback((change: (now: T) => T, gesture: string | null = null) => dispatch({ type: 'edit', change, gesture, at: performance.now() }), [])
   const undo = useCallback(() => dispatch({ type: 'undo' }), [])
   const redo = useCallback(() => dispatch({ type: 'redo' }), [])

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { kitHref } from '../../hooks/useHashRoute'
 import example from '../../kit/example.json'
-import { readRepo } from '../../kit/project'
+import { decodeKit, type KitLink } from '../../kit/link'
+import { projectFrom, readRepo } from '../../kit/project'
 import type { Project } from '../../kit/types'
 import type { RepoRef } from '../../lib/repo'
 import { ArrowLeftIcon } from '../Icons'
@@ -16,7 +17,7 @@ const EXAMPLE = example as unknown as Project
 /** GitHub allows about 60 requests an hour, so a reload within the same tab reuses the last read. */
 const cacheKey = ({ owner, name }: RepoRef) => `brand-playground:repo:${owner}/${name}`.toLowerCase()
 
-async function openRepo(repo: RepoRef): Promise<Project> {
+export async function openRepo(repo: RepoRef): Promise<Project> {
   try {
     const cached = sessionStorage.getItem(cacheKey(repo))
     if (cached) return JSON.parse(cached) as Project
@@ -32,7 +33,7 @@ async function openRepo(repo: RepoRef): Promise<Project> {
   return project
 }
 
-function RepoKit({ repo }: { repo: RepoRef }) {
+function RepoKit({ repo, link, damaged }: { repo: RepoRef; link: KitLink | null; damaged: boolean }) {
   const [state, setState] = useState<Loaded>({ status: 'reading' })
   const [attempt, setAttempt] = useState(1)
   useEffect(() => {
@@ -46,7 +47,7 @@ function RepoKit({ repo }: { repo: RepoRef }) {
     }
   }, [repo, attempt])
 
-  if (state.status === 'ready') return <KitEditor project={state.project} />
+  if (state.status === 'ready') return <KitEditor project={state.project} repo={repo} link={link} damaged={damaged} />
   return (
     <main className="flex min-h-dvh flex-col px-5">
       <a href="#/" className="inline-flex h-14 items-center gap-1.5 self-start text-[13px] text-ink-3 transition-colors duration-200 hover:text-ink">
@@ -87,7 +88,11 @@ function RepoKit({ repo }: { repo: RepoRef }) {
   )
 }
 
-export function KitRoute({ repo }: { repo: RepoRef | null }) {
-  if (!repo) return <KitEditor key="example" project={EXAMPLE} />
-  return <RepoKit key={kitHref(repo)} repo={repo} />
+export function KitRoute({ repo, data }: { repo: RepoRef | null; data: string | null }) {
+  const link = useMemo(() => (data ? decodeKit(data) : null), [data])
+  // key: another repo or another link starts a fresh editor
+  const key = kitHref(repo, data ?? '')
+  const damaged = !!data && !link
+  if (repo) return <RepoKit key={key} repo={repo} link={link} damaged={damaged} />
+  return <KitEditor key={key} project={link?.sketch ? projectFrom(link.sketch) : EXAMPLE} repo={null} link={link} damaged={damaged} />
 }

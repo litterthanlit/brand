@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { kitHref } from '../../hooks/useHashRoute'
 import { useHistory } from '../../hooks/useHistory'
+import { encodeKit, type KitLink } from '../../kit/link'
 import { makeKit, type Kit, type KitDoc, type Post } from '../../kit/doc'
 import { exportStill, exportVideo, type Format, type Subject } from '../../kit/export'
 import { Player } from '../../kit/player'
 import { drawMark } from '../../kit/compose'
 import type { Project } from '../../kit/types'
+import type { RepoRef } from '../../lib/repo'
 import { isTypingTarget } from '../../lib/keyboard'
-import { ArrowLeftIcon, RedoIcon, UndoIcon } from '../Icons'
+import { ArrowLeftIcon, LinkIcon, RedoIcon, UndoIcon } from '../Icons'
+import { ConnectButton } from '../Connect'
 import { IconButton } from '../IconButton'
 import { Toast, useToast } from '../Toast'
 import { Colour } from './Colour'
@@ -15,7 +19,7 @@ import { Logo } from './Logo'
 import { Motifs } from './Motifs'
 import { Overview } from './Overview'
 import { Posts } from './Posts'
-import { PAGES, StudioContext, type Page, type StudioState } from './studio'
+import { PAGES, PlayerContext, StudioContext, type Page, type StudioState } from './studio'
 import { Type } from './Type'
 
 const savedKey = ({ owner, name }: Project) => `brand-playground:kit:${owner}/${name}`
@@ -42,9 +46,25 @@ const isTyping = (el: EventTarget | null) => isTypingTarget(el) && !(el instance
 /** The page is kept in the browser's history entry, so Back from a generator returns to where you were. */
 const lastPage = (): Page => PAGES.find((name) => name === history.state?.kitPage) ?? 'Overview'
 
-export function KitEditor({ project }: { project: Project }) {
-  const [base] = useState(() => makeKit(project, loadSaved(project)))
-  const { now: doc, edit, undo, redo, canUndo, canRedo } = useHistory(() => base.doc)
+interface KitEditorProps {
+  project: Project
+  /** The repo in the address, or null for the example and for projects described in the link itself. */
+  repo: RepoRef | null
+  link: KitLink | null
+  /** The address held edits that could not be read. */
+  damaged: boolean
+}
+
+export function KitEditor({ project, repo, link, damaged }: KitEditorProps) {
+  const [{ base, start }] = useState(() => {
+    const saved = loadSaved(project)
+    const own = makeKit(project, saved)
+    if (!link) return { base: own, start: { now: own.doc } }
+    // A link wins over your own version, which stays one undo away.
+    const shared = makeKit(project, link.doc)
+    return { base: shared, start: { now: shared.doc, past: saved && encodeKit(own) !== encodeKit(shared) ? [own.doc] : [] } }
+  })
+  const { now: doc, edit, undo, redo, canUndo, canRedo } = useHistory(() => start)
   const kit = useMemo<Kit>(() => ({ ...base, doc }), [base, doc])
   const [player] = useState(() => new Player())
   const [page, setPage] = useState<Page>(lastPage)
@@ -60,13 +80,37 @@ export function KitEditor({ project }: { project: Project }) {
     document.title = `${project.name} kit · Brand Playground`
   }, [project.name])
 
+  useEffect(() => {
+    if (damaged) notify('That link was damaged, so its edits are missing')
+  }, [damaged, notify])
+
   // Looking at a kit saves nothing. The first edit does, and so does undoing it.
   const saved = useRef(doc)
+  const addressAt = useRef(-Infinity)
   useEffect(() => {
     if (saved.current === doc) return
     saved.current = doc
     saveDoc(project, doc)
-  }, [project, doc])
+    // Keep the address up to date, so it always reopens exactly this kit.
+    const update = () => {
+      addressAt.current = performance.now()
+      history.replaceState(history.state, '', kitHref(repo, encodeKit({ ...base, doc }, link?.sketch)))
+    }
+    // Browsers limit how often this may run. A single edit goes in at once; a drag waits until it slows down.
+    if (performance.now() - addressAt.current > 400) return update()
+    const id = window.setTimeout(update, 400)
+    return () => window.clearTimeout(id)
+  }, [project, doc, base, repo, link])
+
+  const share = () => new URL(kitHref(repo, encodeKit(kit, link?.sketch)), location.href).href
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(share())
+      notify('Link copied. It opens this exact kit.')
+    } catch {
+      notify('Could not access the clipboard')
+    }
+  }
 
   useEffect(() => {
     player.seconds = doc.seconds
@@ -151,6 +195,7 @@ export function KitEditor({ project }: { project: Project }) {
   }
 
   return (
+    <PlayerContext value={player}>
     <StudioContext value={studio}>
       <div className={`flex min-h-dvh flex-col ${page === 'Overview' ? '' : 'lg:h-dvh lg:overflow-hidden'}`}>
         <header className="flex shrink-0 flex-wrap items-center gap-x-5 px-5 text-[13px] lg:h-14 lg:flex-nowrap">
@@ -177,6 +222,10 @@ export function KitEditor({ project }: { project: Project }) {
             ))}
           </nav>
           <div className="ml-auto flex items-center">
+            <ConnectButton kitLink={share} />
+            <IconButton label="Copy link to this kit" onClick={copyLink}>
+              <LinkIcon size={14} />
+            </IconButton>
             <IconButton label="Undo (⌘Z)" onClick={undo} disabled={!canUndo}>
               <UndoIcon size={14} />
             </IconButton>
@@ -198,5 +247,6 @@ export function KitEditor({ project }: { project: Project }) {
       )}
       <Toast message={message} id={toastKey} />
     </StudioContext>
+    </PlayerContext>
   )
 }

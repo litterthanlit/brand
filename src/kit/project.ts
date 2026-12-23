@@ -1,4 +1,5 @@
 import type { RepoRef } from '../lib/repo'
+import { hash } from './shapes'
 import type { CodeLine, Project, RepoFile } from './types'
 
 const CODE = /\.(tsx?|jsx?|mjs|cjs|py|rs|go|rb|java|kt|swift|c|cc|cpp|vue|svelte|php|cs|lua|ex|zig)$/i
@@ -60,6 +61,20 @@ const cssColours = (css: string): Project['colours'] =>
     hex: hex.toLowerCase(),
     key: /accent|primary|brand/i.test(name),
   }))
+
+/** What an agent says about a project that GitHub cannot show us: a private repo, or an idea with no code yet. */
+export interface Sketch {
+  name: string
+  about: string
+  topics: string[]
+  files: string[]
+}
+
+export function projectFrom({ name, about, topics, files: paths }: Sketch): Project {
+  // Sizes are unknown, so the path gives each file a steady one between 500 and 8,500 bytes.
+  const files = paths.map((path) => ({ path, size: 500 + (hash(path) % 8000) }))
+  return { owner: '', name, about, topics, readme: '', fileCount: files.length, files, units: busiestFolder(files), code: [], colours: [] }
+}
 
 async function request(url: string, what: string) {
   let res: Response
