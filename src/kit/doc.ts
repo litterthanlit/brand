@@ -9,7 +9,7 @@ import { HOME_VIEW, type Colours, type Ground, type Project, type View } from '.
 
 export type MotifId = AbstractId | GraphicId
 export const isAbstract = (id: MotifId): id is AbstractId => id in MOTIFS
-export const isMotif = (id: unknown): id is MotifId => typeof id === 'string' && (Object.hasOwn(MOTIFS, id) || Object.hasOwn(GRAPHICS, id))
+const isMotif = (id: unknown): id is MotifId => typeof id === 'string' && (Object.hasOwn(MOTIFS, id) || Object.hasOwn(GRAPHICS, id))
 export const motifName = (id: MotifId) => (isAbstract(id) ? MOTIFS[id] : GRAPHICS[id]).name
 
 export const SIZES = {
@@ -86,7 +86,7 @@ export const newId = () => Math.random().toString(36).slice(2, 9)
 
 function freshDoc(project: Project, { subject, colours }: Brief): KitDoc {
   const [main, second, third] = subject.motifs
-  const line = project.about.replace(/\s+/g, ' ') || project.name
+  const line = project.about.replace(/\s+/g, ' ')
   const post = (size: SizeId, layout: LayoutId, motif: MotifId, ground: Ground, title: string, body: string): Post => ({
     id: size,
     layout,
@@ -112,7 +112,7 @@ function freshDoc(project: Project, { subject, colours }: Brief): KitDoc {
     looks: {},
     posts: [
       post('portrait', 'cover', main, 'dark', project.name, line),
-      post('square', 'statement', second, 'brand', headline(line), ''),
+      post('square', 'statement', second, 'brand', headline(line) || project.name, ''),
       post('slide', 'number', third, 'dark', project.fileCount.toLocaleString('en'), `files make up ${project.name}`),
       post('link', 'cover', subject.graphic, 'brand', project.name, line),
       post('story', 'picture', second, 'dark', '', ''),
@@ -144,7 +144,7 @@ function readLook(id: MotifId, raw: unknown): Look {
 }
 
 /** Turn a saved document back into a valid one. Anything missing or out of range falls back to the fresh kit. */
-export function readDoc(raw: unknown, fresh: KitDoc): KitDoc {
+function readDoc(raw: unknown, fresh: KitDoc): KitDoc {
   const o = asObject(raw)
   if (!Array.isArray(o.posts) || !o.posts.length) return fresh
   const colours = asObject(o.colours)

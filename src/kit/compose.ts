@@ -18,7 +18,7 @@ type Face = Typeface | typeof BODY_FACE
 
 // ---- Motifs ----
 
-export interface MotifOptions {
+interface MotifOptions {
   ground: string
   view?: View
   values?: Values
@@ -44,7 +44,7 @@ function drawSheet(kit: Kit, id: AbstractId, frame: Frame, o: MotifOptions, t: n
 
 const motifSvg = (kit: Kit, id: MotifId, f: Frame, o: MotifOptions, t: number) => (isAbstract(id) ? drawSheet(kit, id, f, o, t) : graphicSvg(kit, id, f, o, t))
 
-export function drawMotif(g: Canvas, kit: Kit, id: MotifId, f: Frame, o: MotifOptions, t: number) {
+function drawMotif(g: Canvas, kit: Kit, id: MotifId, f: Frame, o: MotifOptions, t: number) {
   g.save()
   g.beginPath()
   g.rect(f.x, f.y, f.w, f.h)
@@ -102,16 +102,16 @@ function textWidth(text: string, face: Face, size: number) {
 const textSvg = (text: string, x: number, y: number, size: number, face: Face, fill: string) =>
   `<text x="${r1(x)}" y="${r1(y)}" font-family="${face}" font-weight="${weightOf(face)}" font-size="${r1(size)}" letter-spacing="${face === BODY_FACE ? 0 : HEADLINE_TRACKING}em" fill="${fill}">${escapeXml(text)}</text>`
 
+/** Lines can break at spaces and after hyphens, since many project names have no spaces. */
 function breakLines(text: string, face: Face, size: number, width: number) {
   return text.split('\n').flatMap((paragraph) => {
     const lines = ['']
-    for (const word of paragraph.split(' ')) {
+    for (const piece of paragraph.match(/[^\s-]*[\s-]?/g) ?? []) {
       const last = lines[lines.length - 1]
-      const longer = last ? `${last} ${word}` : word
-      if (last && textWidth(longer, face, size) > width) lines.push(word)
-      else lines[lines.length - 1] = longer
+      if (last && textWidth((last + piece).trimEnd(), face, size) > width) lines.push(piece)
+      else lines[lines.length - 1] = last + piece
     }
-    return lines
+    return lines.map((line) => line.trimEnd())
   })
 }
 
@@ -235,9 +235,11 @@ function postMotif(kit: Kit, post: Post, ground: string): MotifOptions {
   return { ground, view: { zoom: own.zoom * post.view.zoom, x: own.x + post.view.x, y: own.y + post.view.y } }
 }
 
-/** Draws a post at its full size. Scale the canvas first to draw it smaller. Returns where the words are. */
-export function drawPost(g: Canvas, kit: Kit, post: Post, t: number) {
-  const { w, h } = SIZES[post.size]
+/**
+ * Draws a post at its full size, or laid out again for another shape. Scale the canvas first to draw it smaller.
+ * Returns where the words are.
+ */
+export function drawPost(g: Canvas, kit: Kit, post: Post, t: number, { w, h }: { w: number; h: number } = SIZES[post.size]) {
   const { ground, art, fade, overlay, words } = layoutPost(kit, post, w, h, t)
   g.fillStyle = ground
   g.fillRect(0, 0, w, h)
@@ -277,7 +279,7 @@ export function fullMotifSvg(kit: Kit, w: number, h: number, t: number) {
   return box(0, 0, w, h, ground) + motifSvg(kit, motif, { x: 0, y: 0, w, h }, { ground, view: viewOf(kit.doc, motif) }, t)
 }
 
-export interface FillOptions extends Partial<Omit<MotifOptions, 'ground'>> {
+interface FillOptions extends Partial<Omit<MotifOptions, 'ground'>> {
   ground?: Ground
 }
 

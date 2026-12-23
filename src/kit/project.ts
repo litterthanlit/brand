@@ -1,3 +1,4 @@
+import type { RepoRef } from '../lib/repo'
 import type { CodeLine, Project, RepoFile } from './types'
 
 const CODE = /\.(tsx?|jsx?|mjs|cjs|py|rs|go|rb|java|kt|swift|c|cc|cpp|vue|svelte|php|cs|lua|ex|zig)$/i
@@ -19,7 +20,7 @@ function lineKind(body: string) {
   return /^[)}\]>;,]+$/.test(body) ? 5 : 4
 }
 
-export const lineShapes = (text: string): CodeLine[] =>
+const lineShapes = (text: string): CodeLine[] =>
   text
     .split('\n')
     .slice(0, 420)
@@ -59,17 +60,6 @@ const cssColours = (css: string): Project['colours'] =>
     hex: hex.toLowerCase(),
     key: /accent|primary|brand/i.test(name),
   }))
-
-export interface RepoRef {
-  owner: string
-  name: string
-}
-
-/** Accepts owner/name or any github.com link into a repo. */
-export function parseRepo(input: string): RepoRef | null {
-  const m = input.trim().match(/^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$/)
-  return m && !/^\.+$/.test(m[2]) ? { owner: m[1], name: m[2] } : null
-}
 
 async function request(url: string, what: string) {
   let res: Response

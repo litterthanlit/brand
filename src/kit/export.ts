@@ -19,6 +19,13 @@ interface Sheet {
   svg(t: number): string
 }
 
+/** Marks paint their holes in the ground colour. A mask makes those real holes, so a saved logo can go on any background. */
+function cutOut(mark: string, s: number, ground: string) {
+  if (!mark.includes(ground)) return mark
+  const stencil = mark.replace(/#[0-9a-f]{6}/gi, (colour) => (colour === ground ? '#000000' : '#ffffff'))
+  return `<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="${s}" height="${s}">${stencil}</mask><g mask="url(#cut)">${mark}</g>`
+}
+
 function sheetFor(kit: Kit, subject: Subject): Sheet {
   if (subject.kind === 'post') {
     const { post } = subject
@@ -28,8 +35,7 @@ function sheetFor(kit: Kit, subject: Subject): Sheet {
   if (subject.kind === 'logo') {
     const [w, h] = [1024, 1024]
     const ground = groundColour(kit.doc.colours, 'brand')
-    // SVG logos have no background, so they can go on anything.
-    return { name: 'logo', w, h, draw: (g, t) => drawMark(g, kit, w, h, ground, 0.6, t), svg: (t) => markSvg(kit, w, ground, t) }
+    return { name: 'logo', w, h, draw: (g, t) => drawMark(g, kit, w, h, ground, 0.6, t), svg: (t) => cutOut(markSvg(kit, w, ground, t), w, ground) }
   }
   const [w, h] = [1920, 1080]
   return { name: motifName(kit.doc.motif), w, h, draw: (g, t) => fillMotif(g, kit, kit.doc.motif, w, h, t), svg: (t) => fullMotifSvg(kit, w, h, t) }

@@ -44,7 +44,7 @@ export function rampOf(stops: string[]) {
 }
 
 /** Dark to light. */
-export const ordered = (c: Colours) => byLuminance(Object.values(c))
+const ordered = (c: Colours) => byLuminance(Object.values(c))
 
 export function groundColour(c: Colours, ground: Ground) {
   if (ground === 'brand') return c.ground

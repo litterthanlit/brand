@@ -23,7 +23,7 @@ export const KIT_PALETTES = {
   Mint: set('#bdebd3', '#0d2a24', '#0c6b58', '#ff6a4d', '#ffffff'),
   Ember: set('#17100f', '#fcede4', '#ff4a26', '#ffb59b', '#8c2019'),
 }
-export type PaletteName = keyof typeof KIT_PALETTES
+type PaletteName = keyof typeof KIT_PALETTES
 
 export interface Subject {
   label: string
